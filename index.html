@@ -29,6 +29,7 @@ textarea{min-height:110px;resize:vertical}
 canvas.sig{width:100%;height:190px;background:#fff;border-radius:8px;border:1px solid #444;touch-action:none;display:block}
 .sigbar{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
 .sigbar span{font-size:12px;color:#777}
+.picprev{display:none;width:100%;max-height:280px;object-fit:contain;margin-top:10px;border-radius:8px;background:#111;border:1px solid #333}
 .link{background:none;border:0;color:#c9a227;font-size:14px;text-decoration:underline;padding:4px}
 .mat,.seg{border:1px solid #333;border-radius:10px;padding:12px;margin-top:10px;background:#181818}
 .mat .row,.seg .row{display:flex;gap:8px}
@@ -201,6 +202,13 @@ footer{padding:24px 16px 50px;text-align:center;color:#555;font-size:12px}
   <label>Service Provider</label><input type="text" id="f4prov" placeholder="Shop name and location">
   <label>Mileage</label><input type="number" inputmode="numeric" id="f4miles" placeholder="Odometer reading">
 
+  <label>Most Recent Oil Change Sticker</label>
+  <div class="note" style="margin-top:0">Photo of the sticker from your last oil change, usually in the top corner of the windshield. Make sure the date and mileage on it are readable.</div>
+  <input type="file" accept="image/*" id="f4pic" style="display:none">
+  <button class="big ghost" id="f4picbtn" style="margin-top:10px" onclick="$('f4pic').click()">Take or Choose Photo</button>
+  <img id="f4prev" class="picprev" alt="Oil change sticker">
+  <div class="sigbar" id="f4picbar" style="display:none"><span>Sticker photo added.</span><button class="link" onclick="clearPic()">Remove</button></div>
+
   <div class="ack"><b>The benefit covers:</b> one standard oil change with standard engine oil.<br><b>Not included unless approved by management:</b> oil filters, basic labor, additional services, upgrades, repairs.</div>
 
   <div class="ack"><b>Eligibility requirements.</b> To qualify for a company-paid oil change, technicians must meet ALL of the following:<br>
@@ -335,6 +343,18 @@ function calcSeg(){
 }
 
 /* ---------- oil change benefit ---------- */
+var PIC4='';
+function setPic(d){PIC4=d||'';var im=$('f4prev');
+  if(PIC4){im.src=PIC4;im.style.display='block';$('f4picbar').style.display='';$('f4picbtn').textContent='Retake or Choose Another'}
+  else{im.removeAttribute('src');im.style.display='none';$('f4picbar').style.display='none';$('f4picbtn').textContent='Take or Choose Photo'}}
+function picChosen(e){var f=e.target.files&&e.target.files[0];if(!f)return;var r=new FileReader();
+  r.onload=function(){var img=new Image();
+    img.onload=function(){var m=1200,k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');
+      c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      setPic(c.toDataURL('image/jpeg',0.8));save();toast('Sticker photo added')};
+    img.onerror=function(){toast('Could not read that photo. Try another.')};img.src=r.result};
+  r.readAsDataURL(f);e.target.value=''}
+function clearPic(){setPic('');save()}
 function isoD(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function addDays(iso,n){var p=iso.split('-');return isoD(new Date(+p[0],+p[1]-1,+p[2]+n))}
 function hireChanged(){var h=$('f4hire').value;if(h)$('f4elig').value=addDays(h,30);calcOil();save()}
@@ -349,7 +369,7 @@ function calcOil(){
 /* ---------- local save ---------- */
 var FIELDS=['f1date','f1wo','f1loc','f1num','f1tech','f1desc','q1n','q2n','q3n','f1cust','f2date','f2wo','f2tech','f2client','f2fd','f2contact','f2reason','f3date','f3tech','f4tech','f4hire','f4elig','f4date','f4prov','f4miles','supmail','deftech','deffd','defcontact','defco','defcopy'];
 function save(){
-  var d={v:{},yn:S,mats:[],segs:[],sig1:$('sig1').dataset.ink?$('sig1').toDataURL():'',sig2:$('sig2').dataset.ink?$('sig2').toDataURL():'',sig3:$('sig3').dataset.ink?$('sig3').toDataURL():'',sig4:$('sig4').dataset.ink?$('sig4').toDataURL():''};
+  var d={v:{},yn:S,mats:[],segs:[],sig1:$('sig1').dataset.ink?$('sig1').toDataURL():'',sig2:$('sig2').dataset.ink?$('sig2').toDataURL():'',sig3:$('sig3').dataset.ink?$('sig3').toDataURL():'',sig4:$('sig4').dataset.ink?$('sig4').toDataURL():'',pic4:PIC4};
   FIELDS.forEach(function(f){d.v[f]=$(f).value});
   document.querySelectorAll('.mat').forEach(function(m){d.mats.push([m.querySelector('.m-d').value,m.querySelector('.m-q').value,m.querySelector('.m-u').value,m.querySelector('.m-s').value,m.querySelector('.m-a').value])});
   document.querySelectorAll('.seg').forEach(function(s){d.segs.push([s.querySelector('.s-job').value,s.querySelector('.s-site').value,s.querySelector('.s-from').value,s.querySelector('.s-to').value,s.querySelector('.s-h').value,s.querySelector('.s-m').value])});
@@ -369,6 +389,7 @@ function load(){
   (d.mats&&d.mats.length?d.mats:[null]).forEach(function(m){m?addMat(m[0],m[1],m[2],m[3],m[4]):addMat()});
   (d.segs&&d.segs.length?d.segs:[null,null]).forEach(function(s){s?addSeg(s[0],s[1],s[2],s[3],s[4],s[5]):addSeg()});
   ['sig1','sig2','sig3','sig4'].forEach(function(id){if(d[id]){var img=new Image();img.onload=function(){var c=$(id);c.getContext('2d').drawImage(img,0,0,c.clientWidth,c.clientHeight);c.dataset.ink='1'};img.src=d[id]}});
+  if(d.pic4)setPic(d.pic4);
   calc();calcSeg();calcOil();
 }
 
@@ -399,6 +420,7 @@ function missing(which){
     if(!$('f4date').value)m.push('Oil Change Date');
     if(!$('f4prov').value.trim())m.push('Service Provider');
     if(!$('f4miles').value.trim())m.push('Mileage');
+    if(!PIC4)m.push('Oil Change Sticker Photo');
     if(S.oa!='YES')m.push('the I AGREE acknowledgment');
     if(!$('sig4').dataset.ink)m.push('Technician Signature');
   }else{
@@ -419,8 +441,8 @@ function missing(which){
 /* ---------- render to image ---------- */
 function W(x,txt,mx,my,mw,lh){var words=(txt||'').split(/\s+/),line='',y=my;for(var n=0;n<words.length;n++){var t=line+words[n]+' ';if(x.measureText(t).width>mw&&line){x.fillText(line,mx,y);line=words[n]+' ';y+=lh}else line=t}x.fillText(line,mx,y);return y+lh}
 function render(which){
-  var c=document.createElement('canvas'),w=1240,pad=60;c.width=w;c.height=3400;var x=c.getContext('2d');
-  x.fillStyle='#fff';x.fillRect(0,0,w,3400);
+  var c=document.createElement('canvas'),w=1240,pad=60;c.width=w;c.height=4400;var x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,w,4400);
   x.fillStyle='#000';x.fillRect(0,0,w,120);
   x.fillStyle='#c9a227';x.fillRect(0,120,w,8);
   x.fillStyle='#c9a227';x.font='bold 32px Arial';
@@ -486,6 +508,11 @@ function render(which){
     head('TECHNICIAN INFORMATION');
     lbl('Technician Name',$('f4tech').value);lbl('Hire Date',$('f4hire').value);lbl('Date Eligible (30 to 45 Days)',$('f4elig').value);
     lbl('Oil Change Date',$('f4date').value);lbl('Service Provider',$('f4prov').value);lbl('Mileage',$('f4miles').value);
+    head('MOST RECENT OIL CHANGE STICKER');
+    var pv=$('f4prev');
+    if(PIC4&&pv.complete&&pv.naturalWidth){var mw=w-pad*2,mh=700,k=Math.min(mw/pv.naturalWidth,mh/pv.naturalHeight),dw=pv.naturalWidth*k,dh=pv.naturalHeight*k;
+      x.drawImage(pv,pad,y-30,dw,dh);x.strokeStyle='#bbb';x.strokeRect(pad,y-30,dw,dh);y+=dh+30;}
+    else{x.fillStyle='#000';x.font='20px Arial';x.fillText('No photo attached.',pad,y);y+=50}
     head('OIL CHANGE BENEFIT');
     para('Qualified technicians receive ONE STANDARD OIL CHANGE. The benefit covers standard engine oil.');
     para('Not included unless approved by management: oil filters, basic labor, additional services, upgrades, repairs.');
@@ -609,7 +636,7 @@ function reset(which){
     S.rc=null;document.querySelectorAll('#p2 .yn button').forEach(function(b){b.className=''});clearSig('sig2');
     $('f2date').value=today;$('f2tech').value=$('deftech').value;$('e2').style.display='none';}
   else if(which==4){['f4date','f4prov','f4miles'].forEach(function(f){$(f).value=''});
-    S.oa=null;document.querySelectorAll('#p4 .yn button').forEach(function(b){b.className=''});clearSig('sig4');
+    S.oa=null;document.querySelectorAll('#p4 .yn button').forEach(function(b){b.className=''});clearSig('sig4');clearPic();
     if(!$('f4tech').value.trim())$('f4tech').value=$('deftech').value;calcOil();$('e4').style.display='none';}
   else{document.querySelectorAll('.seg').forEach(function(s){s.parentNode.removeChild(s)});addSeg();addSeg();
     clearSig('sig3');
@@ -631,6 +658,7 @@ function saveSetup(){save();prefill();toast('Setup saved')}
 /* ---------- boot ---------- */
 pad('sig1');pad('sig2');pad('sig3');pad('sig4');load();
 $('f4hire').addEventListener('change',hireChanged);
+$('f4pic').addEventListener('change',picChosen);
 $('f4elig').addEventListener('change',calcOil);$('f4date').addEventListener('change',calcOil);
 document.addEventListener('input',function(e){if(e.target&&e.target.tagName)save()});
 var today=todayStr();
