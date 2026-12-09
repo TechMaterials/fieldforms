@@ -67,6 +67,7 @@ footer{padding:24px 16px 50px;text-align:center;color:#555;font-size:12px}
   <button data-panel="p1" onclick="tab('p1')">Service</button>
   <button data-panel="p2" onclick="tab('p2')">Materials</button>
   <button data-panel="p3" onclick="tab('p3')">Drive</button>
+  <button data-panel="p4" onclick="tab('p4')">Oil</button>
 </div>
 
 <!-- ============ SETUP ============ -->
@@ -186,13 +187,65 @@ footer{padding:24px 16px 50px;text-align:center;color:#555;font-size:12px}
   <p class="note">Log each leg separately. A typical day is home to the first job site, then job site to home or to the next job site.</p>
 </div>
 
+<!-- ============ FORM 4 ============ -->
+<div class="wrap" id="p4" style="display:none">
+  <div class="err" id="e4"></div>
+  <p class="note" style="margin-top:0"><b>Oil Change Benefit Agreement.</b> Technician Vehicle Maintenance Assistance Program. The company pays for one standard oil change for technicians who meet every requirement below.</p>
+
+  <label>Technician Name</label><input type="text" id="f4tech">
+  <label>Hire Date</label><input type="date" id="f4hire">
+  <label>Date Eligible (30 to 45 Days)</label><input type="date" id="f4elig">
+  <div class="note" id="f4range" style="margin-top:6px">Enter your hire date and this fills in automatically (30 days after hire). Change it if the Field Director gave you a different date.</div>
+  <label>Oil Change Date</label><input type="date" id="f4date">
+  <div class="flag" id="f4flag"></div>
+  <label>Service Provider</label><input type="text" id="f4prov" placeholder="Shop name and location">
+  <label>Mileage</label><input type="number" inputmode="numeric" id="f4miles" placeholder="Odometer reading">
+
+  <div class="ack"><b>The benefit covers:</b> one standard oil change with standard engine oil.<br><b>Not included unless approved by management:</b> oil filters, basic labor, additional services, upgrades, repairs.</div>
+
+  <div class="ack"><b>Eligibility requirements.</b> To qualify for a company-paid oil change, technicians must meet ALL of the following:<br>
+  &bull; Successfully complete 30 to 45 consecutive days of employment.<br>
+  &bull; Maintain reliable transportation in safe operating condition.<br>
+  &bull; Complete all assigned work orders professionally.<br>
+  &bull; Have no unexcused absences during the qualification period.<br>
+  &bull; Have no job abandonment incidents.<br>
+  &bull; Maintain satisfactory attendance.<br>
+  &bull; Maintain professional communication with the Field Director.<br>
+  &bull; Submit all required work order documentation on time.<br>
+  &bull; Have no unresolved disciplinary actions.<br>
+  &bull; Maintain an acceptable customer satisfaction record.</div>
+
+  <div class="ack"><b>Program conditions.</b> The Oil Change Assistance Program is a voluntary company benefit, subject to company approval, based on continued employment, not redeemable for cash, non-transferable, and may be modified or discontinued at any time. Failure to maintain company standards may result in loss of eligibility.</div>
+
+  <div class="ack"><b>Technician acknowledgment.</b><br>
+  &bull; I understand that this program is offered by the company to help support technicians who use their personal vehicles for company business.<br>
+  &bull; I understand this benefit is earned by maintaining excellent attendance, professionalism, and performance.<br>
+  &bull; I acknowledge that receiving this benefit does not create a contract of employment and that participation is subject to company approval.</div>
+
+  <div class="q"><p>I agree to uphold the standards of this program and understand that failure to meet the requirements may result in loss of eligibility.</p>
+    <div class="yn"><button onclick="yn(this,'oa','YES')">I AGREE</button></div></div>
+
+  <label>Technician Signature</label>
+  <canvas class="sig" id="sig4"></canvas>
+  <div class="sigbar"><span>Sign above. Today's date prints next to it.</span><button class="link" onclick="clearSig('sig4')">Clear</button></div>
+
+  <div class="hint" id="h4"></div>
+  <button class="big" onclick="finish(4,'text')">Text to Supervisor</button>
+  <div class="row2">
+    <button class="big ghost" onclick="finish(4,'copy')">Send My Copy</button>
+    <button class="big ghost" onclick="finish(4,'email')">Email Instead</button>
+  </div>
+  <button class="big ghost" onclick="reset(4)">Clear Form</button>
+  <p class="note">Field Director and HR approval lines print blank on the sent form for them to sign.</p>
+</div>
+
 <footer>No paper. No ink. No filing cabinet.</footer>
 <div class="saved" id="toast">Setup saved</div>
 
 <script>
 var S={};
 var TAX_RATE=0.0825;
-var PANELS=['p1','p2','p3','pset'];
+var PANELS=['p1','p2','p3','p4','pset'];
 function $(i){return document.getElementById(i)}
 function tab(id){
   PANELS.forEach(function(p){var el=$(p);if(el)el.style.display=(p==id?'':'none')});
@@ -281,10 +334,22 @@ function calcSeg(){
   $('drivetot').textContent=hm(elig);save();
 }
 
+/* ---------- oil change benefit ---------- */
+function isoD(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function addDays(iso,n){var p=iso.split('-');return isoD(new Date(+p[0],+p[1]-1,+p[2]+n))}
+function hireChanged(){var h=$('f4hire').value;if(h)$('f4elig').value=addDays(h,30);calcOil();save()}
+function calcOil(){
+  var h=$('f4hire').value,e=$('f4elig').value,o=$('f4date').value,f=$('f4flag');
+  if(h)$('f4range').textContent='30 to 45 days after hire is '+addDays(h,30)+' to '+addDays(h,45)+'. Change the date above if the Field Director gave you a different one.';
+  if(!o||!e){f.className='flag';f.textContent=''}
+  else if(o<e){f.className='flag no';f.textContent='This is before the eligibility date. It may not be approved. Check with the Field Director first.'}
+  else{f.className='flag ok';f.textContent='On or after the eligibility date.'}
+}
+
 /* ---------- local save ---------- */
-var FIELDS=['f1date','f1wo','f1loc','f1num','f1tech','f1desc','q1n','q2n','q3n','f1cust','f2date','f2wo','f2tech','f2client','f2fd','f2contact','f2reason','f3date','f3tech','supmail','deftech','deffd','defcontact','defco','defcopy'];
+var FIELDS=['f1date','f1wo','f1loc','f1num','f1tech','f1desc','q1n','q2n','q3n','f1cust','f2date','f2wo','f2tech','f2client','f2fd','f2contact','f2reason','f3date','f3tech','f4tech','f4hire','f4elig','f4date','f4prov','f4miles','supmail','deftech','deffd','defcontact','defco','defcopy'];
 function save(){
-  var d={v:{},yn:S,mats:[],segs:[],sig1:$('sig1').dataset.ink?$('sig1').toDataURL():'',sig2:$('sig2').dataset.ink?$('sig2').toDataURL():'',sig3:$('sig3').dataset.ink?$('sig3').toDataURL():''};
+  var d={v:{},yn:S,mats:[],segs:[],sig1:$('sig1').dataset.ink?$('sig1').toDataURL():'',sig2:$('sig2').dataset.ink?$('sig2').toDataURL():'',sig3:$('sig3').dataset.ink?$('sig3').toDataURL():'',sig4:$('sig4').dataset.ink?$('sig4').toDataURL():''};
   FIELDS.forEach(function(f){d.v[f]=$(f).value});
   document.querySelectorAll('.mat').forEach(function(m){d.mats.push([m.querySelector('.m-d').value,m.querySelector('.m-q').value,m.querySelector('.m-u').value,m.querySelector('.m-s').value,m.querySelector('.m-a').value])});
   document.querySelectorAll('.seg').forEach(function(s){d.segs.push([s.querySelector('.s-job').value,s.querySelector('.s-site').value,s.querySelector('.s-from').value,s.querySelector('.s-to').value,s.querySelector('.s-h').value,s.querySelector('.s-m').value])});
@@ -300,10 +365,11 @@ function load(){
     var box=k=='rc'?document.querySelectorAll('#p2 .yn')[0]:document.querySelectorAll('#p1 .yn')[map[k]];
     if(box&&S[k]){(S[k]=='YES'?box.children[0]:box.children[1]).className='on'}
   });
+  if(S.oa=='YES')document.querySelector('#p4 .yn').children[0].className='on';
   (d.mats&&d.mats.length?d.mats:[null]).forEach(function(m){m?addMat(m[0],m[1],m[2],m[3],m[4]):addMat()});
   (d.segs&&d.segs.length?d.segs:[null,null]).forEach(function(s){s?addSeg(s[0],s[1],s[2],s[3],s[4],s[5]):addSeg()});
-  ['sig1','sig2','sig3'].forEach(function(id){if(d[id]){var img=new Image();img.onload=function(){var c=$(id);c.getContext('2d').drawImage(img,0,0,c.clientWidth,c.clientHeight);c.dataset.ink='1'};img.src=d[id]}});
-  calc();calcSeg();
+  ['sig1','sig2','sig3','sig4'].forEach(function(id){if(d[id]){var img=new Image();img.onload=function(){var c=$(id);c.getContext('2d').drawImage(img,0,0,c.clientWidth,c.clientHeight);c.dataset.ink='1'};img.src=d[id]}});
+  calc();calcSeg();calcOil();
 }
 
 /* ---------- validation ---------- */
@@ -326,6 +392,15 @@ function missing(which){
     if(!any)m.push('at least one material line');
     if(!$('f2reason').value.trim())m.push('Reason Materials Are Needed');
     if(!$('sig2').dataset.ink)m.push('Technician Signature');
+  }else if(which==4){
+    if(!$('f4tech').value.trim())m.push('Technician Name');
+    if(!$('f4hire').value)m.push('Hire Date');
+    if(!$('f4elig').value)m.push('Date Eligible');
+    if(!$('f4date').value)m.push('Oil Change Date');
+    if(!$('f4prov').value.trim())m.push('Service Provider');
+    if(!$('f4miles').value.trim())m.push('Mileage');
+    if(S.oa!='YES')m.push('the I AGREE acknowledgment');
+    if(!$('sig4').dataset.ink)m.push('Technician Signature');
   }else{
     if(!$('f3date').value)m.push('Date');
     if(!$('f3tech').value.trim())m.push('Technician Name');
@@ -349,7 +424,7 @@ function render(which){
   x.fillStyle='#000';x.fillRect(0,0,w,120);
   x.fillStyle='#c9a227';x.fillRect(0,120,w,8);
   x.fillStyle='#c9a227';x.font='bold 32px Arial';
-  x.fillText(which==1?'SERVICE COMPLETION & JOB SATISFACTION':(which==2?'MATERIAL REQUEST & PURCHASE FORM':'TECHNICIAN DRIVE TIME LOG'),pad,58);
+  x.fillText(which==1?'SERVICE COMPLETION & JOB SATISFACTION':(which==2?'MATERIAL REQUEST & PURCHASE FORM':(which==3?'TECHNICIAN DRIVE TIME LOG':'OIL CHANGE BENEFIT AGREEMENT')),pad,58);
   x.fillStyle='#fff';x.font='18px Arial';x.fillText($('defco').value||'',pad,96);
   var y=190;
   function lbl(l,v){x.fillStyle='#666';x.font='bold 17px Arial';x.fillText(l.toUpperCase(),pad,y);x.fillStyle='#000';x.font='22px Arial';y=W(x,v||'--',pad,y+32,w-pad*2,30);y+=6;x.strokeStyle='#e2e2e2';x.beginPath();x.moveTo(pad,y);x.lineTo(w-pad,y);x.stroke();y+=32}
@@ -399,6 +474,37 @@ function render(which){
     sig('sig2','TECHNICIAN SIGNATURE',$('f2tech').value);
     x.fillStyle='#000';x.font='20px Arial';x.fillText('Receipt attached: '+(S.rc||'--'),pad,y);y+=32;
     x.fillStyle='#666';x.font='18px Arial';x.fillText('Field Director / HR approval pending supervisor review.',pad,y);y+=32;
+  }else if(which==4){
+    var co=$('defco').value.trim()||'the company';
+    function para(t){x.fillStyle='#222';x.font='18px Arial';y=W(x,t,pad,y,w-pad*2,25);y+=14}
+    function bul(t){x.fillStyle='#222';x.font='18px Arial';x.fillText('\u2022',pad+6,y);y=W(x,t,pad+30,y,w-pad*2-30,25)}
+    function approval(cap){
+      x.fillStyle='#666';x.font='bold 17px Arial';x.fillText(cap,pad,y);x.fillText('DATE',pad+760,y);
+      x.strokeStyle='#999';x.beginPath();x.moveTo(pad+250,y+4);x.lineTo(pad+730,y+4);x.moveTo(pad+820,y+4);x.lineTo(w-pad,y+4);x.stroke();y+=64;
+    }
+    x.fillStyle='#000';x.font='bold 18px Arial';x.fillText('TECHNICIAN VEHICLE MAINTENANCE ASSISTANCE PROGRAM',pad,y-20);y+=20;
+    head('TECHNICIAN INFORMATION');
+    lbl('Technician Name',$('f4tech').value);lbl('Hire Date',$('f4hire').value);lbl('Date Eligible (30 to 45 Days)',$('f4elig').value);
+    lbl('Oil Change Date',$('f4date').value);lbl('Service Provider',$('f4prov').value);lbl('Mileage',$('f4miles').value);
+    head('OIL CHANGE BENEFIT');
+    para('Qualified technicians receive ONE STANDARD OIL CHANGE. The benefit covers standard engine oil.');
+    para('Not included unless approved by management: oil filters, basic labor, additional services, upgrades, repairs.');
+    y+=6;head('ELIGIBILITY REQUIREMENTS');
+    para('To qualify for a company-paid oil change, technicians must meet ALL of the following requirements:');
+    ['Successfully complete 30 to 45 consecutive days of employment.','Maintain reliable transportation in safe operating condition.','Complete all assigned work orders professionally.','Have no unexcused absences during the qualification period.','Have no job abandonment incidents.','Maintain satisfactory attendance.','Maintain professional communication with the Field Director.','Submit all required work order documentation on time.','Have no unresolved disciplinary actions.','Maintain an acceptable customer satisfaction record.'].forEach(bul);
+    y+=20;head('PROGRAM CONDITIONS');
+    para('The Oil Change Assistance Program is a voluntary company benefit, subject to company approval, based on continued employment, not redeemable for cash, non-transferable, and may be modified or discontinued at any time. Failure to maintain company standards may result in loss of eligibility.');
+    y+=6;head('TECHNICIAN ACKNOWLEDGMENT');
+    bul('I understand that this program is offered by '+co+' to help support technicians who use their personal vehicles for company business.');
+    bul('I understand this benefit is earned by maintaining excellent attendance, professionalism, and performance.');
+    bul('I acknowledge that receiving this benefit does not create a contract of employment and that participation is subject to company approval.');
+    x.fillStyle='#000';x.font='bold 18px Arial';x.fillText(S.oa=='YES'?'[X]':'[  ]',pad,y);
+    y=W(x,'I agree to uphold the standards of this program and understand that failure to meet the requirements may result in loss of eligibility.',pad+44,y,w-pad*2-44,25);
+    y+=26;head('SIGNATURES');
+    sig('sig4','TECHNICIAN SIGNATURE',$('f4tech').value);
+    x.fillStyle='#000';x.font='20px Arial';x.fillText('Date: '+todayStr(),pad,y);y+=60;
+    approval('FIELD DIRECTOR APPROVAL');
+    approval('HR APPROVAL');
   }else{
     lbl('Date',$('f3date').value);lbl('Technician',$('f3tech').value);
     head('TRAVEL SEGMENTS');
@@ -435,6 +541,10 @@ function render(which){
 function todayStr(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function firstVal(sel){var v='';document.querySelectorAll(sel).forEach(function(i){if(!v&&i.value.trim())v=i.value.trim()});return v}
 function title(which){
+  if(which==4){
+    var tn=$('f4tech').value.trim();
+    return 'Oil Change Benefit Agreement'+(tn?' - '+tn:'')+' - '+($('f4date').value||todayStr());
+  }
   if(which==3){
     var job=firstVal('.s-job'),site=firstVal('.s-site');
     return 'Drive Time Log'+(job?' - WO '+job:'')+(site?' - '+site:'')+' - '+($('f3date').value||todayStr());
@@ -488,7 +598,7 @@ function finish(which,mode){
   });
 }
 function reset(which){
-  if(!confirm(which==3?'Clear this log and start the next day?':'Clear this form and start the next job?'))return;
+  if(!confirm(which==4?'Clear this form? Your name and hire date stay filled in.':(which==3?'Clear this log and start the next day?':'Clear this form and start the next job?')))return;
   $('h'+which).style.display='none';
   var today=todayStr();
   if(which==1){['f1wo','f1loc','f1num','f1desc','q1n','q2n','q3n','f1cust'].forEach(function(f){$(f).value=''});
@@ -498,16 +608,20 @@ function reset(which){
     document.querySelectorAll('.mat').forEach(function(m){m.parentNode.removeChild(m)});addMat();
     S.rc=null;document.querySelectorAll('#p2 .yn button').forEach(function(b){b.className=''});clearSig('sig2');
     $('f2date').value=today;$('f2tech').value=$('deftech').value;$('e2').style.display='none';}
+  else if(which==4){['f4date','f4prov','f4miles'].forEach(function(f){$(f).value=''});
+    S.oa=null;document.querySelectorAll('#p4 .yn button').forEach(function(b){b.className=''});clearSig('sig4');
+    if(!$('f4tech').value.trim())$('f4tech').value=$('deftech').value;calcOil();$('e4').style.display='none';}
   else{document.querySelectorAll('.seg').forEach(function(s){s.parentNode.removeChild(s)});addSeg();addSeg();
     clearSig('sig3');
     $('f3date').value=today;$('f3tech').value=$('deftech').value;$('e3').style.display='none';}
-  save();toast(which==3?'Ready for the next day':'Ready for the next job');window.scrollTo(0,0);
+  save();toast(which==4?'Form cleared':(which==3?'Ready for the next day':'Ready for the next job'));window.scrollTo(0,0);
 }
 function prefill(){
   if($('deftech').value){
     if(!$('f1tech').value)$('f1tech').value=$('deftech').value;
     if(!$('f2tech').value)$('f2tech').value=$('deftech').value;
     if(!$('f3tech').value)$('f3tech').value=$('deftech').value;
+    if(!$('f4tech').value)$('f4tech').value=$('deftech').value;
   }
   if($('deffd').value&&!$('f2fd').value)$('f2fd').value=$('deffd').value;
   if($('defcontact').value&&!$('f2contact').value)$('f2contact').value=$('defcontact').value;
@@ -515,7 +629,9 @@ function prefill(){
 function saveSetup(){save();prefill();toast('Setup saved')}
 
 /* ---------- boot ---------- */
-pad('sig1');pad('sig2');pad('sig3');load();
+pad('sig1');pad('sig2');pad('sig3');pad('sig4');load();
+$('f4hire').addEventListener('change',hireChanged);
+$('f4elig').addEventListener('change',calcOil);$('f4date').addEventListener('change',calcOil);
 document.addEventListener('input',function(e){if(e.target&&e.target.tagName)save()});
 var today=todayStr();
 ['f1date','f2date','f3date'].forEach(function(f){if(!$(f).value||$(f).value<today)$(f).value=today});
